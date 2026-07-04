@@ -1,4 +1,4 @@
-import { stateAt, ratios } from './physics.js';
+import { stateAt, ratios, cosmicTimeLabel } from './physics.js';
 import { createStage } from './stage.js';
 import { createChart } from './chart.js';
 
@@ -12,6 +12,7 @@ const countsEl = document.getElementById('counts');
 const countRatioEl = document.getElementById('count-ratio');
 const massRatioEl = document.getElementById('mass-ratio');
 const hePercentEl = document.getElementById('he-percent');
+const timeLabelEl = document.getElementById('time-label');
 
 const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -48,6 +49,7 @@ function update() {
     phaseDescEl.textContent = PHASE_DESC[s.phase];
   }
   countsEl.textContent = countsLabel(s);
+  timeLabelEl.textContent = cosmicTimeLabel(t);
   const r = ratios(s);
   countRatioEl.textContent = r.helium > 0 ? r.countRatio : '—';
   massRatioEl.textContent = r.helium > 0 ? r.massRatio : '—';

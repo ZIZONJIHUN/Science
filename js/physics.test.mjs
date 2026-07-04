@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { phaseAt, stateAt, ratios } from './physics.js';
+import { phaseAt, stateAt, ratios, cosmicTimeLabel } from './physics.js';
 
 test('국면 경계: 쿼크기/핵자기/핵융합기', () => {
   assert.equal(phaseAt(0.2), 1);
@@ -42,4 +42,9 @@ test('핵합성 전(쿼크기)은 수소·헬륨 0', () => {
   const r = ratios(stateAt(0));
   assert.equal(r.hydrogen, 0);
   assert.equal(r.helium, 0);
+});
+
+test('경과 시간 라벨: 시작은 마이크로초, 끝은 약 3분', () => {
+  assert.ok(cosmicTimeLabel(0).includes('마이크로초'));
+  assert.equal(cosmicTimeLabel(1), '약 3분');
 });
