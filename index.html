@@ -22,11 +22,11 @@
     <section class="card reveal" id="sim">
       <h2>① 입자 시뮬레이터</h2>
       <div class="stage-wrap"><canvas id="stage" aria-label="빅뱅 입자 무대"></canvas></div>
-      <div class="phase-bar">
+      <div class="phase-bar" aria-live="polite">
         <span id="phase-name" class="phase-name">국면 1 · 쿼크기</span>
         <span id="counts" class="counts">쿼크 48개</span>
       </div>
-      <p id="phase-desc" class="phase-desc"></p>
+      <p id="phase-desc" class="phase-desc" aria-live="polite"></p>
       <div class="controls">
         <button id="play" class="btn">▶ 재생</button>
         <label class="time-ctrl"><span>시간</span>
@@ -38,7 +38,7 @@
     <!-- 결과 대시보드 -->
     <section class="card reveal" id="dashboard">
       <h2>② 결과 대시보드 — 수소 : 헬륨</h2>
-      <div class="stats">
+      <div class="stats" aria-live="polite">
         <div class="stat"><dt>개수비</dt><dd id="count-ratio">—</dd></div>
         <div class="stat"><dt>질량비</dt><dd id="mass-ratio">—</dd></div>
         <div class="stat"><dt>헬륨 질량</dt><dd id="he-percent">—</dd></div>

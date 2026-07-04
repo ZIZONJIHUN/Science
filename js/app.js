@@ -53,7 +53,8 @@ function update() {
   massRatioEl.textContent = r.helium > 0 ? r.massRatio : '—';
   hePercentEl.textContent = r.helium > 0 ? `${r.heliumMassPercent}%` : '—';
   chart.render(r);
-  stage.render();
+  // 애니메이션이 켜진 경우 rAF 루프(tick)가 매 프레임 렌더하므로, 여기선 정지 모드에서만 렌더
+  if (reduce) stage.render();
 }
 
 slider.addEventListener('input', update);

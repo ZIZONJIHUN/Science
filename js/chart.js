@@ -27,9 +27,10 @@ export function createChart(canvas) {
 
   function render(r) {
     ctx.clearRect(0, 0, W, H);
-    if (r.hydrogen + r.helium === 0) {
+    // 헬륨이 만들어지기 전에는 비율을 표시하지 않는다(대시보드의 '—'와 일치)
+    if (r.helium === 0) {
       ctx.fillStyle = '#8b93a7'; ctx.font = '14px system-ui, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('아직 원자핵이 없어요 — 시간을 넘겨보세요', W / 2, H / 2);
+      ctx.fillText('헬륨이 만들어지면 비율이 나타나요 — 시간을 넘겨보세요', W / 2, H / 2);
       return;
     }
     const countHFrac = r.hydrogen / (r.hydrogen + r.helium);
