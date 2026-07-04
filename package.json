@@ -1,0 +1,10 @@
+{
+  "name": "bigbang-sim",
+  "version": "1.0.0",
+  "description": "빅뱅 3분 시뮬레이터 (통합과학1 · 핵합성 · AI 연계)",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test js/*.test.mjs"
+  }
+}
