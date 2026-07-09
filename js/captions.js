@@ -6,7 +6,7 @@
 
 import { smoothstep } from './physics.js';
 
-const FADE = 0.014;   // 페이드 구간의 t 폭 (15초 재생 기준 약 0.2초)
+const FADE = 0.014;   // 페이드 구간의 t 폭 (1× 재생 기준 약 0.34초)
 
 // 구간은 융합 스케줄의 경계(0.20, 1/3, 0.56, 2/3)에 맞춰 끊었다.
 export const CAPTIONS = [

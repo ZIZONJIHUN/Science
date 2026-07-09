@@ -79,14 +79,21 @@ test('연속성: 스텝을 1/8로 줄이면 최대 이동거리도 그만큼 줄
     `투명도가 계단식: ${coarse.fade.toFixed(3)} → ${fine.fade.toFixed(3)}`);
 });
 
-// 실제 재생 속도(15초에 t=0→1)에서 한 프레임에 입자가 얼마나 튀는지.
-test('재생 중 한 프레임에 입자가 크게 순간이동하지 않는다', () => {
-  const b = stage();
-  const frameStep = 1 / (15 * 60);   // 60fps 한 프레임의 t 증가량
-  const { move, fade } = worstDelta(b, frameStep);
-  const diagonal = Math.hypot(W, H);
-  assert.ok(move < diagonal * 0.03, `한 프레임에 ${move.toFixed(1)}px 이동 (무대 대각선의 3% 초과)`);
-  assert.ok(fade < 0.12, `한 프레임에 투명도가 ${fade.toFixed(3)} 변함`);
+// 재생 중 한 프레임에 입자가 얼마나 튀는지. 2배속이면 당연히 2배 움직이므로
+// 속도마다 따로 본다. app.js: PLAY_SECONDS = 24초, 속도 0.5×/1×/2×.
+const DIAGONAL = Math.hypot(W, H);
+const frameStepAt = (playSeconds) => 1 / (playSeconds * 60);
+
+test('1× 재생 중 한 프레임 이동이 무대 대각선의 2% 미만이다', () => {
+  const { move, fade } = worstDelta(stage(), frameStepAt(24));
+  assert.ok(move < DIAGONAL * 0.02, `한 프레임에 ${move.toFixed(1)}px 이동`);
+  assert.ok(fade < 0.07, `한 프레임에 투명도가 ${fade.toFixed(3)} 변함`);
+});
+
+test('2× 재생에서도 입자가 순간이동하지 않는다', () => {
+  const { move, fade } = worstDelta(stage(), frameStepAt(12));
+  assert.ok(move < DIAGONAL * 0.04, `한 프레임에 ${move.toFixed(1)}px 이동`);
+  assert.ok(fade < 0.14, `한 프레임에 투명도가 ${fade.toFixed(3)} 변함`);
 });
 
 test('융합: 한 삼중항의 쿼크 3개가 서로에게 수렴한다', () => {

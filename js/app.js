@@ -23,8 +23,10 @@ const tempLabelEl = document.getElementById('temp-label');
 const tempSciEl = document.getElementById('temp-sci');
 const tempCoolEl = document.getElementById('temp-cool');
 const captionEl = document.getElementById('caption');
+const speedBtns = [...document.querySelectorAll('.speed-btn')];
 
-const PLAY_SECONDS = 15;  // 빅뱅 후 3분을 15초에 압축해 보여준다
+// 1× 기준. 자막을 눈으로 따라 읽을 수 있는 속도로 잡았다. 0.5×면 48초, 2×면 12초.
+const PLAY_SECONDS = 24;
 
 const PHASE_DESC = {
   1: '쿼크가 자유롭게 떠다닙니다. 우주가 너무 뜨거워 아직 뭉치지 못해요.',
@@ -77,6 +79,7 @@ function updateReadouts(t) {
 
 let t = Number(slider.value) / 100;
 let playing = false;
+let speed = 1;
 let lastFrame = performance.now();
 let dirty = true;   // 모션 최소화 모드에선 바뀔 때만 다시 그린다
 
@@ -86,13 +89,20 @@ function setPlaying(on) {
   playBtn.setAttribute('aria-pressed', String(on));
 }
 
+function setSpeed(next) {
+  speed = next;
+  for (const btn of speedBtns) {
+    btn.setAttribute('aria-pressed', String(Number(btn.dataset.speed) === speed));
+  }
+}
+
 function tick(now) {
   const dt = (now - lastFrame) / 1000;
   lastFrame = now;
 
   if (playing) {
-    // 프레임 수가 아니라 흐른 시간으로 진행한다. 120Hz 모니터에서도 15초가 15초다.
-    t = Math.min(1, t + dt / PLAY_SECONDS);
+    // 프레임 수가 아니라 흐른 시간으로 진행한다. 120Hz 모니터에서도 24초가 24초다.
+    t = Math.min(1, t + (dt * speed) / PLAY_SECONDS);
     slider.value = String(t * 100);
     if (t >= 1) setPlaying(false);
     updateReadouts(t);
@@ -111,6 +121,11 @@ slider.addEventListener('input', () => {
   dirty = true;
   updateReadouts(t);
 });
+
+// 속도는 dt에 곱해질 뿐이라 재생 중에 바꿔도 t가 튀지 않는다
+for (const btn of speedBtns) {
+  btn.addEventListener('click', () => setSpeed(Number(btn.dataset.speed)));
+}
 
 playBtn.addEventListener('click', () => {
   if (t >= 1) { t = 0; slider.value = '0'; updateReadouts(t); }

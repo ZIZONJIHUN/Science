@@ -133,7 +133,17 @@ main { max-width: 60rem; margin: 0 auto; padding: 1.25rem; display: grid; gap: 1
 }
 .temp-sci { color: var(--muted); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
 
-.controls { display: flex; align-items: center; gap: 0.9rem; }
+.controls { display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; }
+
+.speeds { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--stroke); }
+.speed-btn {
+  padding: 0.35rem 0.55rem; border: none; border-radius: 7px; cursor: pointer;
+  font: inherit; font-size: 0.82rem; font-weight: 700; font-variant-numeric: tabular-nums;
+  color: var(--muted); background: transparent;
+}
+.speed-btn:hover { color: #e6f4ff; background: rgba(255, 255, 255, 0.06); }
+.speed-btn[aria-pressed='true'] { color: #04121a; background: var(--brand); }
+.speed-btn:focus-visible { outline: 2px solid var(--brand2); outline-offset: 2px; }
 .btn {
   padding: 0.6rem 1.1rem; font-size: 0.98rem; font-weight: 700; color: #04121a; cursor: pointer; white-space: nowrap;
   background: linear-gradient(120deg, var(--brand), var(--brand2)); border: none; border-radius: 11px;
