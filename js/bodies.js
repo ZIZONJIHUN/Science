@@ -34,7 +34,8 @@ function buildBodies() {
   return list;
 }
 
-export function createBodies({ reduceMotion = false } = {}) {
+// random을 주입할 수 있게 열어둔다 — 테스트가 같은 우주를 두 번 만들 수 있어야 한다.
+export function createBodies({ reduceMotion = false, random = Math.random } = {}) {
   const bodies = buildBodies();
   const byId = new Map(bodies.map((b) => [b.id, b]));
 
@@ -50,9 +51,9 @@ export function createBodies({ reduceMotion = false } = {}) {
 
   function scatter() {
     for (const b of bodies) {
-      b.x = Math.random() * Math.max(1, W);
-      b.y = Math.random() * Math.max(1, H);
-      const a = Math.random() * Math.PI * 2;
+      b.x = random() * Math.max(1, W);
+      b.y = random() * Math.max(1, H);
+      const a = random() * Math.PI * 2;
       b.vx = Math.cos(a) * 0.35;
       b.vy = Math.sin(a) * 0.35;
     }

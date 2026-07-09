@@ -21,12 +21,15 @@
     <!-- 시뮬레이터 -->
     <section class="card reveal" id="sim">
       <h2>① 입자 시뮬레이터</h2>
-      <div class="stage-wrap"><canvas id="stage" aria-label="빅뱅 입자 무대"></canvas></div>
+      <div class="stage-wrap">
+        <canvas id="stage" aria-label="빅뱅 입자 무대"></canvas>
+        <p id="caption" class="caption" aria-live="polite"></p>
+      </div>
       <div class="phase-bar" aria-live="polite">
         <span id="phase-name" class="phase-name">국면 1 · 쿼크기</span>
         <span id="counts" class="counts">쿼크 48개</span>
       </div>
-      <p id="phase-desc" class="phase-desc" aria-live="polite"></p>
+      <p id="phase-desc" class="phase-desc"></p>
       <div class="readouts" aria-live="polite">
         <div class="time-readout">
           <span class="tr-label">빅뱅 후 경과 시간</span>

@@ -4,6 +4,7 @@ import {
 } from './physics.js';
 import { createStage, temperatureTextColor } from './stage.js';
 import { createChart } from './chart.js';
+import { captionAt } from './captions.js';
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -21,6 +22,7 @@ const timeLabelEl = document.getElementById('time-label');
 const tempLabelEl = document.getElementById('temp-label');
 const tempSciEl = document.getElementById('temp-sci');
 const tempCoolEl = document.getElementById('temp-cool');
+const captionEl = document.getElementById('caption');
 
 const PLAY_SECONDS = 15;  // 빅뱅 후 3분을 15초에 압축해 보여준다
 
@@ -59,6 +61,11 @@ function updateReadouts(t) {
   const [r, g, b] = temperatureTextColor(norm);
   tempLabelEl.style.color = `rgb(${r},${g},${b})`;
   tempLabelEl.style.textShadow = `0 0 16px rgba(${r},${g},${b},0.45)`;
+
+  // 글자는 경계에서만 바뀌고, 그 순간 투명도는 0이라 갈아끼우는 게 보이지 않는다
+  const caption = captionAt(t);
+  setText(captionEl, caption.text);
+  captionEl.style.opacity = String(caption.opacity);
 
   const ratio = ratios(s);
   const hasHe = ratio.helium > 0;

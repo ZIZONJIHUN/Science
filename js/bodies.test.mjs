@@ -5,8 +5,19 @@ import { NUCLEON_EVENTS, HELIUM_EVENT } from './physics.js';
 
 const W = 800, H = 500;
 
-function stage(opts) {
-  const b = createBodies(opts);
+// 매번 같은 우주를 만든다 (mulberry32). 랜덤 배치 때문에 테스트가 흔들리면 안 된다.
+function seeded(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let x = Math.imul(a ^ (a >>> 15), 1 | a);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function stage(opts = {}) {
+  const b = createBodies({ random: seeded(42), ...opts });
   b.resize(W, H);
   return b;
 }
@@ -94,9 +105,9 @@ test('융합: 한 삼중항의 쿼크 3개가 서로에게 수렴한다', () => 
     return m;
   };
   const at = (frac) => spread(triple(e.at[0] + (e.at[1] - e.at[0]) * frac));
-  assert.ok(at(0.5) < at(0), '융합 중반에는 더 가까워야 한다');
-  assert.ok(at(0.9) < at(0.5) * 0.5, '융합 직전에는 거의 겹쳐야 한다');
-  assert.ok(at(0.9) < 12, `융합 직전 간격 ${at(0.9).toFixed(1)}px`);
+  // 시작 간격은 무작위 배치에 달렸으니 절대 픽셀이 아니라 줄어든 비율로 본다
+  assert.ok(at(0.5) < at(0) * 0.6, '융합 중반에는 절반 이하로 좁혀져야 한다');
+  assert.ok(at(0.9) < at(0) * 0.05, `융합 직전에 ${(at(0.9) / at(0) * 100).toFixed(1)}%만 좁혀짐`);
 });
 
 test('융합 완료 후 원본은 사라지고 생성물만 남는다', () => {
