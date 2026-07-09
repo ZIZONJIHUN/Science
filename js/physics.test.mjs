@@ -4,8 +4,18 @@ import {
   phaseAt, stateAt, ratios, cosmicTimeLabel, cosmicTimeSec,
   temperatureAt, temperatureNorm, formatTemperature, scientificTemperature,
   NUCLEON_EVENTS, HELIUM_EVENT, MERGE_EVENTS, mergeProgress, flashAt,
-  QUARK_COUNT, PROTON_COUNT, NEUTRON_COUNT,
+  QUARK_COUNT, PROTON_COUNT, NEUTRON_COUNT, PRODUCT_TAKES_OVER, exists,
 } from './physics.js';
+
+// mergeProgress는 smoothstep을 거친 값이라, 개수가 넘어가는 '원시' 진행도를 되짚는다
+function takeoverRaw() {
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 60; i++) {
+    const m = (lo + hi) / 2;
+    if (m * m * (3 - 2 * m) < PRODUCT_TAKES_OVER) lo = m; else hi = m;
+  }
+  return (lo + hi) / 2;
+}
 
 test('국면 경계: 쿼크기/핵자기/핵융합기', () => {
   assert.equal(phaseAt(0.2), 1);
@@ -120,15 +130,12 @@ test('핵자 융합은 국면 1 안에서, 헬륨 융합은 국면 2 안에서 �
   assert.ok(HELIUM_EVENT.at[0] > 1 / 3 && HELIUM_EVENT.at[1] <= 2 / 3);
 });
 
-test('융합 완료 순간과 국면 전환 순간이 정확히 맞물린다 (유령 상태 없음)', () => {
-  // 마지막 핵자가 생기는 순간 국면 2가 시작되고, 헬륨이 생기는 순간 국면 3이 시작된다.
-  const lastNucleon = Math.max(...NUCLEON_EVENTS.map((e) => e.at[1]));
-  assert.equal(lastNucleon, 1 / 3);
-  assert.equal(HELIUM_EVENT.at[1], 2 / 3);
-  // 국면 2 구간 어디에서도 핵자가 사라져 보이면 안 된다
-  for (const t of [1 / 3, 0.4, 0.5, 0.6, 0.66, 2 / 3 - 1e-9]) {
+test('국면 2 내내 핵자 16개가 유지된다', () => {
+  for (let i = 0; i <= 2000; i++) {
+    const t = i / 2000;
     const s = stateAt(t);
-    assert.equal(s.protons + s.neutrons, 16, `t=${t}에서 핵자가 ${s.protons + s.neutrons}개`);
+    if (s.phase !== 2) continue;
+    assert.equal(s.protons + s.neutrons, 16, `t=${t.toFixed(4)}에서 핵자가 ${s.protons + s.neutrons}개`);
   }
 });
 
@@ -146,12 +153,52 @@ test('진행도는 창 밖에서 0/1로 고정되고 안에서 단조 증가한�
   assert.ok(mergeProgress(e, mid) < mergeProgress(e, mid + 0.01));
 });
 
-test('개수는 무대의 융합 스케줄과 정확히 일치한다', () => {
+test('개수는 융합이 넘어가는 순간에 정확히 3:1로 바뀐다', () => {
   for (const e of NUCLEON_EVENTS) {
-    const before = stateAt(e.at[1] - 1e-6);
-    const after = stateAt(e.at[1]);
+    const flip = e.at[0] + (e.at[1] - e.at[0]) * takeoverRaw();
+    const before = stateAt(flip - 1e-6);
+    const after = stateAt(flip + 1e-6);
     assert.equal(before.quarks - after.quarks, 3, `${e.id}: 쿼크 3개 소비`);
     assert.equal((after.protons + after.neutrons) - (before.protons + before.neutrons), 1);
+  }
+});
+
+// 쿼크 수 보존: 무엇으로 뭉쳐 있든 쿼크 48개어치여야 한다.
+// 개수를 세는 규칙을 바꾸다가 입자를 흘리면 여기서 잡힌다.
+test('모든 t에서 쿼크 48개어치가 보존된다', () => {
+  for (let i = 0; i <= 2000; i++) {
+    const t = i / 2000;
+    const s = stateAt(t);
+    const total = s.quarks + 3 * (s.protons + s.neutrons + s.freeProtons) + 12 * s.helium;
+    assert.equal(total, 48, `t=${t.toFixed(4)}에서 ${total}개어치`);
+  }
+});
+
+test('입자가 하나도 없는 순간은 없다 (유령 상태)', () => {
+  for (let i = 0; i <= 2000; i++) {
+    const t = i / 2000;
+    const s = stateAt(t);
+    const visible = s.quarks + s.protons + s.neutrons + s.freeProtons + s.helium;
+    assert.ok(visible > 0, `t=${t.toFixed(4)}에서 무대가 텅 빔`);
+  }
+});
+
+test('국면은 스케줄에서 유도된다 — 헬륨이 있으면 반드시 국면 3', () => {
+  for (let i = 0; i <= 2000; i++) {
+    const t = i / 2000;
+    const s = stateAt(t);
+    assert.equal(s.helium > 0, s.phase === 3, `t=${t.toFixed(4)}: 헬륨과 국면이 어긋남`);
+    if (s.phase === 2) assert.equal(s.quarks, 0, `t=${t.toFixed(4)}: 국면 2인데 쿼크가 남음`);
+    if (s.phase === 1) assert.ok(s.quarks > 0, `t=${t.toFixed(4)}: 국면 1인데 쿼크가 없음`);
+  }
+});
+
+test('국면은 뒤로 가지 않는다', () => {
+  let prev = 1;
+  for (let i = 0; i <= 2000; i++) {
+    const p = stateAt(i / 2000).phase;
+    assert.ok(p >= prev, `t=${i / 2000}에서 국면 ${prev} → ${p}`);
+    prev = p;
   }
 });
 

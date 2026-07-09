@@ -6,11 +6,22 @@ export const NUCLEON_COUNT = 16;   // 쿼크 3개당 핵자 1개
 export const NEUTRON_COUNT = 2;
 export const PROTON_COUNT = NUCLEON_COUNT - NEUTRON_COUNT; // 14
 
-// 시간 t의 국면 (1: 쿼크기, 2: 핵자기, 3: 핵융합기)
+// 융합 도중, 생성물이 원본보다 진해지는 순간의 진행도. 이 순간 "태어났다"고 센다.
+// 완료 시점(1.0)에 세면 화면에는 이미 양성자가 빛나는데 대시보드는 "쿼크 48개"라고 말한다.
+// bodies.js의 알파 곡선이 교차하는 지점이다 — 둘 중 하나를 고치면 다른 하나도 따라와야 한다.
+export const PRODUCT_TAKES_OVER = 0.8727;
+
+// 이 융합의 생성물이 지금 존재하는가
+export function exists(event, t) {
+  return mergeProgress(event, t) >= PRODUCT_TAKES_OVER;
+}
+
+// 시간 t의 국면 (1: 쿼크기, 2: 핵자기, 3: 핵융합기).
+// 스케줄에서 유도한다. 고정된 t 경계를 쓰면 "헬륨은 생겼는데 아직 국면 2"라는 틈이 생긴다.
 export function phaseAt(t) {
-  if (t < 1 / 3) return 1;
-  if (t < 2 / 3) return 2;
-  return 3;
+  if (exists(HELIUM_EVENT, t)) return 3;
+  if (NUCLEON_EVENTS.every((e) => exists(e, t))) return 2;
+  return 1;
 }
 
 // ── 시간 눈금 ────────────────────────────────────────────────
@@ -171,13 +182,13 @@ export function stateAt(t) {
   const phase = phaseAt(t);
   const phaseName = phase === 1 ? '쿼크기' : phase === 2 ? '핵자기' : '핵융합기';
 
-  if (t >= HELIUM_EVENT.at[1]) {
+  if (exists(HELIUM_EVENT, t)) {
     return { phase, phaseName, quarks: 0, protons: 0, neutrons: 0, helium: 1, freeProtons: 12 };
   }
 
   let protons = 0, neutrons = 0, fused = 0;
   for (const e of NUCLEON_EVENTS) {
-    if (t >= e.at[1]) {
+    if (exists(e, t)) {
       fused++;
       if (e.productType === 'proton') protons++; else neutrons++;
     }

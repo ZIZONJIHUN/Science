@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createBodies, RADIUS } from './bodies.js';
-import { NUCLEON_EVENTS, HELIUM_EVENT } from './physics.js';
+import { NUCLEON_EVENTS, HELIUM_EVENT, stateAt, PRODUCT_TAKES_OVER, mergeProgress } from './physics.js';
 
 const W = 800, H = 500;
 
@@ -135,6 +135,62 @@ test('헬륨 완성 후에는 수소핵 12개와 헬륨 1개만 보인다', () =
   assert.equal(types.filter((x) => x === 'helium').length, 1);
   const he = items.find((p) => p.type === 'helium');
   assert.ok(Math.abs(he.radius - RADIUS.helium) < 0.01, '헬륨은 제 크기로 자란다');
+});
+
+// 이 프로젝트에서 가장 중요한 계약: 대시보드가 세는 수와 무대에 보이는 것이 어긋나면 안 된다.
+// 크로스페이드 도중에는 원본과 생성물이 함께 흐릿하게 존재하므로 "같다"고는 말할 수 없다.
+// 말할 수 있는 것은 두 가지다 — 또렷한 입자가 세어지지 않는 일도, 안 보이는 입자를 세는 일도 없다.
+// 배포 화면에서 "쿼크 48개"라고 쓰인 채 양성자 3개가 또렷이 빛나던 버그를 잡은 테스트다.
+test('또렷한 입자는 반드시 세어지고, 세어진 입자는 반드시 보인다', () => {
+  const b = stage();
+  const SOLID = 0.9;    // 이보다 진하면 누가 봐도 거기 있다
+  const FAINT = 0.3;    // 이보다 흐리면 거기 있다고 말할 수 없다
+
+  for (let i = 0; i <= 400; i++) {
+    const t = i / 400;
+    const s = stateAt(t);
+    const counted = { quark: s.quarks, proton: s.protons + s.freeProtons, neutron: s.neutrons, helium: s.helium };
+
+    const solid = { quark: 0, proton: 0, neutron: 0, helium: 0 };
+    const visible = { quark: 0, proton: 0, neutron: 0, helium: 0 };
+    for (const p of still(b, t).items) {
+      if (p.alpha >= SOLID) solid[p.type]++;
+      if (p.alpha >= FAINT) visible[p.type]++;
+    }
+
+    for (const type of ['quark', 'proton', 'neutron', 'helium']) {
+      assert.ok(solid[type] <= counted[type],
+        `t=${t.toFixed(3)}: ${type} ${solid[type]}개가 또렷한데 대시보드는 ${counted[type]}개`);
+      assert.ok(counted[type] <= visible[type],
+        `t=${t.toFixed(3)}: ${type} ${counted[type]}개를 세는데 화면엔 ${visible[type]}개만 보임`);
+    }
+  }
+});
+
+// physics.js의 PRODUCT_TAKES_OVER는 bodies.js의 알파 곡선이 교차하는 지점이어야 한다.
+// 둘 중 하나만 바꾸면 개수와 그림이 어긋난다.
+test('개수가 넘어가는 순간, 생성물이 원본보다 진하다', () => {
+  const b = stage();
+  const e = NUCLEON_EVENTS[0];
+  const atProgress = (u) => {
+    const t = e.at[0] + (e.at[1] - e.at[0]) * u;
+    const items = still(b, t).items;
+    return {
+      product: items.find((p) => p.id === e.product)?.alpha ?? 0,
+      source: items.find((p) => p.id === e.sources[0])?.alpha ?? 0,
+    };
+  };
+  // mergeProgress(=smoothstep)가 PRODUCT_TAKES_OVER가 되는 원시 진행도를 찾는다
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 60; i++) {
+    const m = (lo + hi) / 2;
+    if (mergeProgress({ at: [0, 1] }, m) < PRODUCT_TAKES_OVER) lo = m; else hi = m;
+  }
+  const flip = (lo + hi) / 2;
+  const at = atProgress(flip);
+  assert.ok(at.product >= at.source - 1e-3,
+    `넘어가는 순간 생성물 ${at.product.toFixed(3)} < 원본 ${at.source.toFixed(3)}`);
+  assert.ok(atProgress(flip - 0.08).product < atProgress(flip - 0.08).source, '그 전에는 원본이 더 진해야 한다');
 });
 
 test('되감기: 같은 t는 같은 그림을 준다 (스크러빙이 양방향)', () => {
