@@ -1,8 +1,13 @@
-import { stateAt, ratios, cosmicTimeLabel } from './physics.js';
-import { createStage } from './stage.js';
+import {
+  stateAt, ratios, cosmicTimeLabel,
+  temperatureAt, temperatureNorm, formatTemperature, scientificTemperature,
+} from './physics.js';
+import { createStage, temperatureTextColor } from './stage.js';
 import { createChart } from './chart.js';
 
-const stage = createStage(document.getElementById('stage'));
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const stage = createStage(document.getElementById('stage'), { reduceMotion });
 const chart = createChart(document.getElementById('chart'));
 const slider = document.getElementById('time');
 const playBtn = document.getElementById('play');
@@ -13,8 +18,11 @@ const countRatioEl = document.getElementById('count-ratio');
 const massRatioEl = document.getElementById('mass-ratio');
 const hePercentEl = document.getElementById('he-percent');
 const timeLabelEl = document.getElementById('time-label');
+const tempLabelEl = document.getElementById('temp-label');
+const tempSciEl = document.getElementById('temp-sci');
+const tempCoolEl = document.getElementById('temp-cool');
 
-const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const PLAY_SECONDS = 15;  // 빅뱅 후 3분을 15초에 압축해 보여준다
 
 const PHASE_DESC = {
   1: '쿼크가 자유롭게 떠다닙니다. 우주가 너무 뜨거워 아직 뭉치지 못해요.',
@@ -22,67 +30,92 @@ const PHASE_DESC = {
   3: '양성자 2 + 중성자 2가 결합해 헬륨 핵이 만들어졌어요! 남은 것은 수소.',
 };
 
-function countsFor(state) {
-  return {
-    quark: state.quarks,
-    proton: state.protons + state.freeProtons,
-    neutron: state.neutrons,
-    helium: state.helium,
-  };
-}
-
 function countsLabel(s) {
-  if (s.phase === 1) return `쿼크 ${s.quarks}개`;
+  if (s.phase === 1) {
+    const nucleons = s.protons + s.neutrons;
+    return nucleons > 0 ? `쿼크 ${s.quarks}개 · 핵자 ${nucleons}개` : `쿼크 ${s.quarks}개`;
+  }
   if (s.phase === 2) return `양성자 ${s.protons} · 중성자 ${s.neutrons}`;
   return `수소핵 ${s.freeProtons} · 헬륨핵 ${s.helium}`;
 }
 
-let lastPhase = -1;
-
-function update() {
-  const t = Number(slider.value) / 100;
-  const s = stateAt(t);
-  if (s.phase !== lastPhase) {
-    lastPhase = s.phase;
-    stage.setParticles(countsFor(s));
-    phaseNameEl.textContent = `국면 ${s.phase} · ${s.phaseName}`;
-    phaseDescEl.textContent = PHASE_DESC[s.phase];
-  }
-  countsEl.textContent = countsLabel(s);
-  timeLabelEl.textContent = cosmicTimeLabel(t);
-  const r = ratios(s);
-  countRatioEl.textContent = r.helium > 0 ? r.countRatio : '—';
-  massRatioEl.textContent = r.helium > 0 ? r.massRatio : '—';
-  hePercentEl.textContent = r.helium > 0 ? `${r.heliumMassPercent}%` : '—';
-  chart.render(r);
-  // 애니메이션이 켜진 경우 rAF 루프(tick)가 매 프레임 렌더하므로, 여기선 정지 모드에서만 렌더
-  if (reduce) stage.render();
+// aria-live 영역을 매 프레임 갱신하면 스크린 리더가 60번/초로 읽는다. 바뀔 때만 쓴다.
+function setText(el, value) {
+  if (el.textContent !== value) el.textContent = value;
 }
 
-slider.addEventListener('input', update);
+function updateReadouts(t) {
+  const s = stateAt(t);
+  setText(phaseNameEl, `국면 ${s.phase} · ${s.phaseName}`);
+  setText(phaseDescEl, PHASE_DESC[s.phase]);
+  setText(countsEl, countsLabel(s));
+  setText(timeLabelEl, cosmicTimeLabel(t));
 
-// 재생 루프
+  const k = temperatureAt(t);
+  const norm = temperatureNorm(t);
+  setText(tempLabelEl, formatTemperature(k));
+  setText(tempSciEl, scientificTemperature(k));
+  tempCoolEl.style.transform = `scaleX(${1 - norm})`;
+  const [r, g, b] = temperatureTextColor(norm);
+  tempLabelEl.style.color = `rgb(${r},${g},${b})`;
+  tempLabelEl.style.textShadow = `0 0 16px rgba(${r},${g},${b},0.45)`;
+
+  const ratio = ratios(s);
+  const hasHe = ratio.helium > 0;
+  setText(countRatioEl, hasHe ? ratio.countRatio : '—');
+  setText(massRatioEl, hasHe ? ratio.massRatio : '—');
+  setText(hePercentEl, hasHe ? `${ratio.heliumMassPercent}%` : '—');
+  chart.render(ratio);
+}
+
+let t = Number(slider.value) / 100;
 let playing = false;
-function tick() {
+let lastFrame = performance.now();
+let dirty = true;   // 모션 최소화 모드에선 바뀔 때만 다시 그린다
+
+function setPlaying(on) {
+  playing = on;
+  playBtn.textContent = on ? '⏸ 일시정지' : '▶ 재생';
+  playBtn.setAttribute('aria-pressed', String(on));
+}
+
+function tick(now) {
+  const dt = (now - lastFrame) / 1000;
+  lastFrame = now;
+
   if (playing) {
-    let v = Number(slider.value) + 0.4;
-    if (v >= 100) { v = 100; playing = false; playBtn.textContent = '▶ 재생'; }
-    slider.value = v;
-    update();
+    // 프레임 수가 아니라 흐른 시간으로 진행한다. 120Hz 모니터에서도 15초가 15초다.
+    t = Math.min(1, t + dt / PLAY_SECONDS);
+    slider.value = String(t * 100);
+    if (t >= 1) setPlaying(false);
+    updateReadouts(t);
   }
-  if (!reduce) stage.frame();
+
+  if (playing || !reduceMotion || dirty) {
+    stage.frame(dt, t);
+    dirty = false;
+  }
   requestAnimationFrame(tick);
 }
 
-playBtn.addEventListener('click', () => {
-  if (Number(slider.value) >= 100) { slider.value = 0; }
-  playing = !playing;
-  playBtn.textContent = playing ? '⏸ 일시정지' : '▶ 재생';
+slider.addEventListener('input', () => {
+  if (playing) setPlaying(false);   // 손으로 잡으면 재생을 멈춘다
+  t = Number(slider.value) / 100;
+  dirty = true;
+  updateReadouts(t);
 });
 
-window.addEventListener('resize', () => { stage.resize(); chart.resize(); update(); });
+playBtn.addEventListener('click', () => {
+  if (t >= 1) { t = 0; slider.value = '0'; updateReadouts(t); }
+  setPlaying(!playing);
+  lastFrame = performance.now();   // 일시정지 동안 쌓인 시간을 건너뛴다
+});
+
+window.addEventListener('resize', () => {
+  stage.resize(); chart.resize(); dirty = true; updateReadouts(t);
+});
 
 stage.resize();
 chart.resize();
-update();
+updateReadouts(t);
 requestAnimationFrame(tick);

@@ -27,14 +27,26 @@
         <span id="counts" class="counts">쿼크 48개</span>
       </div>
       <p id="phase-desc" class="phase-desc" aria-live="polite"></p>
-      <div class="time-readout" aria-live="polite">
-        <span class="tr-label">빅뱅 후 경과 시간</span>
-        <span id="time-label" class="tr-value">약 1마이크로초</span>
+      <div class="readouts" aria-live="polite">
+        <div class="time-readout">
+          <span class="tr-label">빅뱅 후 경과 시간</span>
+          <span id="time-label" class="tr-value">약 1마이크로초</span>
+        </div>
+        <div class="temp-readout">
+          <div class="temp-head">
+            <span class="tr-label">우주의 온도</span>
+            <span id="temp-label" class="tr-value">약 15조 K</span>
+          </div>
+          <div class="temp-gauge" role="presentation">
+            <div id="temp-cool" class="temp-cool"></div>
+          </div>
+          <span id="temp-sci" class="temp-sci">1.5 × 10¹³ K</span>
+        </div>
       </div>
       <div class="controls">
-        <button id="play" class="btn">▶ 재생</button>
+        <button id="play" class="btn" aria-pressed="false">▶ 재생</button>
         <label class="time-ctrl"><span>시간</span>
-          <input type="range" id="time" min="0" max="100" value="0" step="1" /></label>
+          <input type="range" id="time" min="0" max="100" value="0" step="0.1" /></label>
       </div>
       <div class="time-ticks"><span>빅뱅</span><span>양성자·중성자</span><span>헬륨 형성</span></div>
     </section>

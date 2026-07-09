@@ -88,13 +88,36 @@ main { max-width: 60rem; margin: 0 auto; padding: 1.25rem; display: grid; gap: 1
 .counts { color: var(--muted); font-weight: 700; font-size: 0.9rem; }
 .phase-desc { margin: 0.2rem 0 0.8rem; color: #d7e3fb; min-height: 2.6em; }
 
-.time-readout {
-  display: flex; align-items: baseline; justify-content: space-between; gap: 0.8rem; flex-wrap: wrap;
-  margin: 0 0 1rem; padding: 0.6rem 0.9rem; border-radius: 12px;
+.readouts { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; margin: 0 0 1rem; }
+@media (max-width: 560px) { .readouts { grid-template-columns: 1fr; } }
+
+.time-readout, .temp-readout {
+  padding: 0.6rem 0.9rem; border-radius: 12px;
   background: rgba(34, 211, 238, 0.08); border: 1px solid rgba(34, 211, 238, 0.25);
 }
+.time-readout { display: flex; align-items: baseline; justify-content: space-between; gap: 0.8rem; flex-wrap: wrap; }
 .tr-label { color: var(--muted); font-size: 0.85rem; font-weight: 600; }
 .tr-value { color: var(--brand); font-weight: 800; font-size: 1.25rem; text-shadow: 0 0 16px rgba(34, 211, 238, 0.5); }
+
+.temp-readout { border-color: rgba(255, 150, 80, 0.28); background: rgba(255, 140, 60, 0.07); }
+.temp-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.8rem; flex-wrap: wrap; }
+.temp-head .tr-value { transition: color 200ms linear; }
+
+/* 게이지 트랙 전체가 적열→백열 스펙트럼. 식은 만큼 오른쪽(뜨거운 끝)부터 덮인다.
+   그래서 막대 끝의 색이 곧 지금 우주의 색이다. */
+.temp-gauge {
+  position: relative; height: 8px; margin: 0.45rem 0 0.3rem;
+  border-radius: 99px; overflow: hidden;
+  background: linear-gradient(90deg, #8c1a14, #ff7828, #ffd6aa, #bedcff);
+  box-shadow: 0 0 12px rgba(255, 170, 100, 0.4);
+}
+.temp-cool {
+  position: absolute; inset: 0;
+  background: rgba(9, 12, 26, 0.92);
+  transform-origin: right center;   /* scaleX로 뜨거운 끝을 갉아먹는다 */
+  transform: scaleX(0);
+}
+.temp-sci { color: var(--muted); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
 
 .controls { display: flex; align-items: center; gap: 0.9rem; }
 .btn {
